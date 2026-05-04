@@ -6,9 +6,9 @@
   <title>Nueva Actividad — AcademiX</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../css/variables.css">
-  <link rel="stylesheet" href="../../css/layout.css">
-  <link rel="stylesheet" href="../../css/components.css">
+  <link rel="stylesheet" href="/fronted/css/variables.css">
+  <link rel="stylesheet" href="/fronted/css/layout.css">
+  <link rel="stylesheet" href="/fronted/css/components.css">
   <style>
     .form-section {
       background:#fff; border:1px solid var(--gray-200);
@@ -205,6 +205,10 @@
 
     <div class="form-actions">
       <a href="../actividades/" class="btn btn-secondary">Cancelar</a>
+      <button class="btn btn-secondary" id="btn-pdf">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Exportar PDF
+      </button>
       <button class="btn btn-primary" id="btn-guardar">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
         Guardar Actividad
@@ -213,10 +217,14 @@
   </div>
 </main>
 
-<script type="module">
-  import { actividadesAPI } from '../../js/api.js';
-  import { showToast } from '../../js/utils.js';
+<!-- jsPDF desde CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+<script type="module">
+  import { actividadesAPI } from '/fronted/js/api.js';
+  import { showToast } from '/fronted/js/utils.js';
+
+  /* ── Guardar ── */
   document.getElementById('btn-guardar').addEventListener('click', async () => {
     const nombre = document.getElementById('nombre').value.trim();
     if (!nombre) { showToast('El nombre es obligatorio', 'error'); return; }
@@ -246,6 +254,261 @@
     } catch {
       showToast('Error al guardar. Verifica el backend.', 'error');
     }
+  });
+
+  /* ── Exportar PDF ── */
+  document.getElementById('btn-pdf').addEventListener('click', () => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const PW = 210; // ancho A4
+    const PH = 297; // alto A4
+    const ML = 18;  // margen izquierdo
+    const MR = 18;  // margen derecho
+    const CW = PW - ML - MR; // ancho útil
+
+    /* Colores marca */
+    const BLUE      = [26,  86, 219];
+    const BLUE_SOFT = [232, 240, 254];
+    const GRAY_900  = [15,  23,  42];
+    const GRAY_700  = [51,  65,  85];
+    const GRAY_500  = [100,116, 139];
+    const GRAY_200  = [226,232, 240];
+    const WHITE     = [255,255, 255];
+
+    /* Helpers */
+    const val = id => document.getElementById(id)?.value?.trim() || '—';
+    const fmt = (label, v) => v && v !== '—' ? v : '—';
+
+    /* Datos del formulario */
+    const data = {
+      nombre:           val('nombre'),
+      mes:              val('mes'),
+      periodo:          val('periodo'),
+      fecha_inicio:     val('fecha_inicio'),
+      fecha_fin:        val('fecha_fin'),
+      tipologia:        val('tipologia'),
+      modalidad:        val('modalidad'),
+      programa:         val('programa'),
+      descripcion:      val('descripcion'),
+      objetivo:         val('objetivo'),
+      num_participantes: document.getElementById('num_participantes').value || '0',
+      horas_dedicadas:  document.getElementById('horas_dedicadas').value || '0',
+      recursos:         val('recursos'),
+      resultados:       val('resultados'),
+      observaciones:    val('observaciones'),
+    };
+
+    let y = 0; // cursor vertical
+
+    /* ── CABECERA ── */
+    // Banda azul superior
+    doc.setFillColor(...BLUE);
+    doc.rect(0, 0, PW, 38, 'F');
+
+    // Logo "A"
+    doc.setFillColor(...WHITE);
+    doc.roundedRect(ML, 8, 22, 22, 3, 3, 'F');
+    doc.setTextColor(...BLUE);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.text('A', ML + 11, 22, { align: 'center' });
+
+    // Nombre sistema
+    doc.setTextColor(...WHITE);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text('AcademiX', ML + 27, 17);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.text('Sistema de Gestión de Extensión Académica', ML + 27, 23);
+
+    // Fecha generación (derecha)
+    const hoy = new Date().toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' });
+    doc.setFontSize(7.5);
+    doc.text(`Generado: ${hoy}`, PW - MR, 23, { align: 'right' });
+
+    y = 46;
+
+    /* ── TÍTULO DEL DOCUMENTO ── */
+    doc.setFillColor(...BLUE_SOFT);
+    doc.roundedRect(ML, y, CW, 14, 2, 2, 'F');
+    doc.setTextColor(...BLUE);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('Informe de Actividad de Extensión', ML + CW / 2, y + 9, { align: 'center' });
+    y += 22;
+
+    /* ── NOMBRE DE ACTIVIDAD ── */
+    doc.setTextColor(...GRAY_900);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text(data.nombre !== '—' ? data.nombre : 'Sin nombre', ML, y);
+    y += 3;
+    doc.setDrawColor(...BLUE);
+    doc.setLineWidth(0.6);
+    doc.line(ML, y, ML + CW, y);
+    y += 8;
+
+    /* ── Función para sección ── */
+    function seccion(titulo) {
+      // espacio previo
+      y += 2;
+      doc.setFillColor(...BLUE);
+      doc.rect(ML, y, 3, 6, 'F');
+      doc.setTextColor(...BLUE);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text(titulo.toUpperCase(), ML + 6, y + 4.5);
+      y += 10;
+      doc.setDrawColor(...GRAY_200);
+      doc.setLineWidth(0.3);
+      doc.line(ML, y, ML + CW, y);
+      y += 5;
+    }
+
+    /* ── Función para fila de campo ── */
+    function campo(label, value, fullWidth = false, isTextArea = false) {
+      const LABEL_H = 4.5;
+      const VAL_FONT = 9;
+      const labelColor = GRAY_500;
+      const valueColor = GRAY_700;
+
+      // Calcular altura necesaria para el valor
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(VAL_FONT);
+      const maxW = fullWidth ? CW - 2 : (CW / 2) - 6;
+      const lines = doc.splitTextToSize(value || '—', maxW);
+      const textH = lines.length * 4.8;
+      const boxH = Math.max(isTextArea ? 18 : 10, textH + 6);
+
+      // Salto de página si no cabe
+      if (y + boxH > PH - 22) {
+        doc.addPage();
+        y = 18;
+      }
+
+      // Fondo sutil del campo
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(ML, y, fullWidth ? CW : CW / 2 - 2, boxH, 1.5, 1.5, 'F');
+      doc.setDrawColor(...GRAY_200);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(ML, y, fullWidth ? CW : CW / 2 - 2, boxH, 1.5, 1.5, 'S');
+
+      // Label
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(...labelColor);
+      doc.text(label.toUpperCase(), ML + 3, y + 4);
+
+      // Valor
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(VAL_FONT);
+      doc.setTextColor(...valueColor);
+      doc.text(lines, ML + 3, y + 4 + LABEL_H + 1.5);
+
+      return boxH;
+    }
+
+    /* ── Función para fila con dos campos lado a lado ── */
+    function dosCampos(label1, val1, label2, val2) {
+      const VAL_FONT = 9;
+      const half = CW / 2;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(VAL_FONT);
+      const lines1 = doc.splitTextToSize(val1 || '—', half - 8);
+      const lines2 = doc.splitTextToSize(val2 || '—', half - 8);
+      const maxLines = Math.max(lines1.length, lines2.length);
+      const boxH = Math.max(10, maxLines * 4.8 + 6);
+
+      if (y + boxH > PH - 22) { doc.addPage(); y = 18; }
+
+      // Caja izquierda
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(ML, y, half - 2, boxH, 1.5, 1.5, 'F');
+      doc.setDrawColor(...GRAY_200);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(ML, y, half - 2, boxH, 1.5, 1.5, 'S');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(...GRAY_500);
+      doc.text(label1.toUpperCase(), ML + 3, y + 4);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(VAL_FONT);
+      doc.setTextColor(...GRAY_700);
+      doc.text(lines1, ML + 3, y + 9.5);
+
+      // Caja derecha
+      const x2 = ML + half + 2;
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(x2, y, half - 2, boxH, 1.5, 1.5, 'F');
+      doc.roundedRect(x2, y, half - 2, boxH, 1.5, 1.5, 'S');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.setTextColor(...GRAY_500);
+      doc.text(label2.toUpperCase(), x2 + 3, y + 4);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(VAL_FONT);
+      doc.setTextColor(...GRAY_700);
+      doc.text(lines2, x2 + 3, y + 9.5);
+
+      y += boxH + 3;
+    }
+
+    /* ── SECCIÓN 1: Información General ── */
+    seccion('Información General');
+    dosCampos('Mes', data.mes, 'Periodo', data.periodo);
+    dosCampos('Fecha de Inicio', data.fecha_inicio, 'Fecha de Fin', data.fecha_fin);
+    dosCampos('Tipología', data.tipologia, 'Modalidad', data.modalidad);
+
+    // Programa (campo ancho)
+    const h1 = campo('Programa Académico', data.programa, true, false);
+    y += h1 + 3;
+
+    /* ── SECCIÓN 2: Descripción y Objetivos ── */
+    seccion('Descripción y Objetivos');
+    const h2 = campo('Descripción de la Actividad', data.descripcion, true, true);
+    y += h2 + 3;
+    const h3 = campo('Objetivo', data.objetivo, true, true);
+    y += h3 + 3;
+
+    /* ── SECCIÓN 3: Datos Cuantitativos ── */
+    seccion('Datos Cuantitativos');
+    dosCampos('N° de Participantes', data.num_participantes, 'Horas Dedicadas', data.horas_dedicadas);
+
+    /* ── SECCIÓN 4: Recursos y Resultados ── */
+    seccion('Recursos y Resultados');
+    const h4 = campo('Recursos Utilizados', data.recursos, true, true);
+    y += h4 + 3;
+    const h5 = campo('Resultados', data.resultados, true, true);
+    y += h5 + 3;
+    const h6 = campo('Observaciones', data.observaciones, true, true);
+    y += h6 + 3;
+
+    /* ── PIE DE PÁGINA en cada hoja ── */
+    const totalPages = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      // Línea separadora
+      doc.setDrawColor(...GRAY_200);
+      doc.setLineWidth(0.3);
+      doc.line(ML, PH - 14, PW - MR, PH - 14);
+      // Texto izquierda
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(...GRAY_500);
+      doc.text('AcademiX — Sistema de Gestión de Extensión Académica', ML, PH - 9);
+      // Número de página derecha
+      doc.text(`Página ${i} de ${totalPages}`, PW - MR, PH - 9, { align: 'right' });
+    }
+
+    /* ── Descargar ── */
+    const nombre_archivo = data.nombre !== '—'
+      ? `Actividad_${data.nombre.replace(/\s+/g,'_').slice(0,40)}.pdf`
+      : 'Nueva_Actividad_AcademiX.pdf';
+    doc.save(nombre_archivo);
+    showToast('PDF generado correctamente');
   });
 </script>
 <script src="/fronted/js/sidebar.js"></script>

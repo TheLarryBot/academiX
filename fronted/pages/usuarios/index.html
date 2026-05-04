@@ -58,37 +58,157 @@
   </div>
 </main>
 <script type="module">
-  import { usuariosAPI } from '../../js/api.js';
-  import { getInitials, avatarColor, showToast } from '../../js/utils.js';
+  import { usuariosAPI } from '/fronted/js/api.js';
+  import { getInitials, avatarColor, showToast, confirmAction } from '/fronted/js/utils.js';
+
   const ROL = {
     admin:   { bg:'var(--brand-primary-soft)', color:'var(--brand-primary)', label:'Admin' },
     docente: { bg:'var(--color-success-soft)',  color:'var(--color-success)',  label:'Docente' },
   };
+
+  /* ── Cargar y renderizar ── */
   async function load() {
     try {
-      const d = await usuariosAPI.getAll();
+      const d  = await usuariosAPI.getAll();
       const us = d.usuarios || [];
-      document.getElementById('m-total').textContent   = us.length;
-      document.getElementById('m-admins').textContent  = us.filter(u=>u.rol==='admin').length;
-      document.getElementById('m-docentes').textContent= us.filter(u=>u.rol==='docente').length;
-      if (!us.length) return;
-      document.getElementById('usuarios-lista').innerHTML = us.map(u => {
+
+      document.getElementById('m-total').textContent    = us.length;
+      document.getElementById('m-admins').textContent   = us.filter(u => u.rol === 'admin').length;
+      document.getElementById('m-docentes').textContent = us.filter(u => u.rol === 'docente').length;
+
+      const lista = document.getElementById('usuarios-lista');
+      if (!us.length) {
+        lista.innerHTML = `<div class="empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <p>No hay usuarios registrados</p>
+        </div>`;
+        return;
+      }
+
+      lista.innerHTML = us.map(u => {
         const r = ROL[u.rol] || ROL.docente;
         return `<div class="user-row">
           <div class="avatar" style="background:${avatarColor(u.nombre)}">${getInitials(u.nombre)}</div>
-          <div class="user-info"><strong>${u.nombre}</strong><span>✉ ${u.correo}</span></div>
+          <div class="user-info">
+            <strong>${u.nombre}</strong>
+            <span>✉ ${u.correo}${u.facultad ? ' · ' + u.facultad : ''}</span>
+          </div>
           <div class="user-actions">
             <span class="badge" style="background:${r.bg};color:${r.color}">${r.label}</span>
-            <button class="btn btn-ghost btn-sm" onclick="editarUsuario(${u.id})">Editar</button>
+            <button class="btn btn-danger btn-sm" data-id="${u.id}" data-nombre="${u.nombre}">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:13px;height:13px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              Eliminar
+            </button>
           </div>
         </div>`;
       }).join('');
-    } catch {}
+
+      /* Listeners eliminar */
+      lista.querySelectorAll('[data-id]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id     = btn.dataset.id;
+          const nombre = btn.dataset.nombre;
+          if (!confirmAction(`¿Eliminar al usuario "${nombre}"? Esta acción no se puede deshacer.`)) return;
+          try {
+            await usuariosAPI.delete(id);
+            showToast('Usuario eliminado');
+            load();
+          } catch {
+            showToast('Error al eliminar usuario', 'error');
+          }
+        });
+      });
+
+    } catch {
+      showToast('Error al cargar usuarios. Verifica el backend.', 'error');
+    }
   }
-  window.editarUsuario = id => showToast('Editar usuario #' + id, 'info');
-  document.getElementById('btn-nuevo').addEventListener('click', () => showToast('Módulo en construcción', 'info'));
+
+  /* ── Modal crear usuario ── */
+  const modal     = document.getElementById('modal-usuario');
+  const modalForm = document.getElementById('modal-form');
+
+  document.getElementById('btn-nuevo').addEventListener('click', () => {
+    modalForm.reset();
+    modal.style.display = 'flex';
+  });
+
+  document.getElementById('modal-cerrar').addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+
+  document.getElementById('btn-guardar-usuario').addEventListener('click', async () => {
+    const nombre   = document.getElementById('u-nombre').value.trim();
+    const correo   = document.getElementById('u-correo').value.trim();
+    const password = document.getElementById('u-password').value.trim();
+    const rol      = document.getElementById('u-rol').value;
+    const facultad = document.getElementById('u-facultad').value.trim();
+
+    if (!nombre) { showToast('El nombre es obligatorio', 'error'); return; }
+    if (!correo) { showToast('El correo es obligatorio', 'error'); return; }
+
+    try {
+      await usuariosAPI.create({ nombre, correo, password, rol, facultad });
+      showToast('Usuario creado correctamente');
+      modal.style.display = 'none';
+      load();
+    } catch (err) {
+      showToast(err.message || 'Error al crear usuario', 'error');
+    }
+  });
+
   load();
 </script>
-<script src="../../js/sidebar.js"></script>
+<script src="/fronted/js/sidebar.js"></script>
+<!-- Modal Nuevo Usuario -->
+<div id="modal-usuario" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(2px)">
+  <div style="background:#fff;border-radius:var(--radius-lg);padding:32px;width:100%;max-width:460px;box-shadow:var(--shadow-lg);margin:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+      <h2 style="font-size:17px;font-weight:700;color:var(--gray-900)">Nuevo Usuario</h2>
+      <button id="modal-cerrar" style="border:none;background:transparent;cursor:pointer;color:var(--gray-400);font-size:22px;line-height:1;padding:4px">×</button>
+    </div>
+
+    <div id="modal-form">
+      <div class="form-group">
+        <label class="form-label">Nombre Completo</label>
+        <input type="text" class="form-control" id="u-nombre" placeholder="Ej: María López">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Correo Electrónico</label>
+        <input type="email" class="form-control" id="u-correo" placeholder="correo@academix.edu.co">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input type="password" class="form-control" id="u-password" placeholder="Contraseña inicial">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Rol</label>
+          <select class="form-control" id="u-rol">
+            <option value="docente">Docente</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Facultad</label>
+          <input type="text" class="form-control" id="u-facultad" placeholder="Ej: FACI">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button id="modal-cerrar-2" class="btn btn-secondary" onclick="document.getElementById('modal-usuario').style.display='none'">Cancelar</button>
+      <button id="btn-guardar-usuario" class="btn btn-primary">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width:15px;height:15px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+        Crear Usuario
+      </button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

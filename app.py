@@ -76,12 +76,12 @@ def create_app():
             'index.html'
         )
 
-    # --- Nueva Actividad (anidada dentro de login/) ---
+    # --- Nueva Actividad ---
     @app.route('/nueva-actividad')
     @app.route('/nueva-actividad/')
     def nueva_actividad_page():
         return send_from_directory(
-            os.path.join(PAGES_DIR, 'login', 'nueva-actividad'),
+            os.path.join(PAGES_DIR, 'nueva-actividad'),  # ← quitarle 'login'
             'index.html'
         )
 

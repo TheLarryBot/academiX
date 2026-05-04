@@ -147,8 +147,8 @@
 </main>
 
 <script type="module">
-  import { iaAPI } from '../../js/api.js';
-  import { showToast } from '../../js/utils.js';
+  import { iaAPI } from '/fronted/js/api.js';
+  import { showToast } from '/fronted/js/utils.js';
 
   window.usarEjemplo = function(el) {
     const tipo = el.querySelector('strong').textContent.toLowerCase();
@@ -192,6 +192,6 @@
     showToast('Texto copiado al portapapeles');
   });
 </script>
-<script src="../../js/sidebar.js"></script>
+<script src="/fronted/js/sidebar.js"></script>
 </body>
 </html>

@@ -129,7 +129,7 @@
   </div>
 </main>
 <script type="module">
-  import { showToast } from '../../js/utils.js';
+  import { showToast } from '/fronted/js/utils.js';
 
   /* — Guardar perfil — */
   document.getElementById('btn-guardar-perfil').addEventListener('click', () => {
@@ -148,7 +148,7 @@
   /* — Estado del sistema — */
   async function checkStatus() {
     try {
-      const res = await fetch('http://localhost:5000/api/status');
+      const res = await fetch('/api/status');
       const d = await res.json();
       document.getElementById('db-estado').textContent = d.db || 'Conectado';
       document.getElementById('ollama-estado').textContent = d.ollama || 'Activo';
@@ -163,5 +163,5 @@
   }
   checkStatus();
 </script>
-<script src="../../js/sidebar.js"></script>
+<script src="/fronted/js/sidebar.js"></script>
 </body></html>
