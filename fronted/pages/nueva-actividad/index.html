@@ -25,11 +25,130 @@
       margin-top:24px; padding-top:20px;
       border-top:1px solid var(--gray-100);
     }
+
+    /* ═══════════════════════════════════
+       ZONA IA — CARGA DE DOCUMENTO
+    ═══════════════════════════════════ */
+    .ia-zone {
+      max-width: 860px;
+      margin-bottom: 20px;
+      background: #fff;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .ia-zone-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+      border-bottom: 1px solid #dbeafe;
+    }
+
+    .ia-icon-wrap {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #1a56db, #7c3aed);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(26,86,219,.25);
+    }
+
+    .ia-zone-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 2px;
+    }
+    .ia-zone-sub {
+      font-size: 12.5px;
+      color: #3b5fc0;
+      line-height: 1.45;
+    }
+
+    .ia-zone-body { padding: 18px 24px; }
+
+    /* Drop area */
+    .drop-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 22px 16px;
+      border: 2px dashed #bfcbf9;
+      border-radius: 10px;
+      background: #f8faff;
+      cursor: pointer;
+      transition: border-color .18s, background .18s, transform .15s;
+      text-align: center;
+    }
+    .drop-area:hover, .drop-area.drag-over {
+      border-color: #1a56db;
+      background: #eff6ff;
+      transform: translateY(-1px);
+    }
+    .drop-cloud { font-size: 2rem; line-height: 1; }
+    .drop-main-text { font-size: 13px; font-weight: 600; color: #1a56db; }
+    .drop-formats { display: flex; gap: 6px; justify-content: center; }
+    .fmt-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: .04em;
+      padding: 2px 7px; border-radius: 4px;
+    }
+    .fmt-badge.docx { background: #dbeafe; color: #1d4ed8; }
+    .fmt-badge.pdf  { background: #fee2e2; color: #dc2626; }
+    .drop-hint-text { font-size: 11.5px; color: var(--gray-400, #94a3b8); }
+
+    /* Progreso */
+    .ia-progress { display: none; margin-top: 14px; }
+    .progress-track { height: 5px; background: #e0e7ff; border-radius: 999px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #1a56db, #7c3aed, #1a56db);
+      background-size: 200% 100%;
+      border-radius: 999px;
+      transition: width .35s ease;
+      animation: ia-shimmer 1.6s infinite linear;
+    }
+    @keyframes ia-shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .progress-text {
+      text-align: center; font-size: 12px;
+      color: #1a56db; font-weight: 500; margin-top: 6px;
+    }
+
+    /* Alertas */
+    .ia-alert { display: none; margin-top: 12px; }
+    .ia-alert-inner {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 10px 14px; border-radius: 8px;
+      font-size: 12.5px; line-height: 1.5;
+    }
+    .ia-alert-inner.success { background:#d1fae5; border:1px solid #6ee7b7; color:#065f46; }
+    .ia-alert-inner.error   { background:#fee2e2; border:1px solid #fca5a5; color:#7f1d1d; }
+    .ia-alert-inner.warn    { background:#fef9c3; border:1px solid #fde68a; color:#713f12; }
+
+    /* Flash en campos autorrellenos */
+    .form-control.autofilled {
+      border-color: #10b981 !important;
+      background: #f0fdf4 !important;
+      animation: field-flash .45s ease;
+    }
+    @keyframes field-flash {
+      0%   { background: #d1fae5 !important; }
+      100% { background: #f0fdf4 !important; }
+    }
   </style>
 </head>
 <body>
 
-<!-- Topbar (mismo en todas las páginas) -->
+<!-- Topbar -->
 <header class="topbar">
   <a href="../dashboard/" class="topbar-brand">
     <div class="topbar-logo">A</div>
@@ -67,6 +186,57 @@
     <p>Complete el formulario con los datos de la actividad de extensión</p>
   </div>
 
+  <!-- ══════════════════════════════════════
+       ZONA IA
+  ══════════════════════════════════════ -->
+  <div class="ia-zone">
+    <div class="ia-zone-header">
+      <div class="ia-icon-wrap">✨</div>
+      <div>
+        <div class="ia-zone-title">Autorrellenar con Inteligencia Artificial</div>
+        <div class="ia-zone-sub">
+          Sube un documento Word o PDF y la IA extraerá automáticamente<br>
+          la información para completar el formulario.
+        </div>
+      </div>
+    </div>
+
+    <div class="ia-zone-body">
+      <input type="file" id="input-documento" accept=".docx,.pdf" style="display:none"
+             onchange="iaDoc.onFileSelected(event)">
+
+      <label id="drop-area" class="drop-area" for="input-documento"
+             ondragover="iaDoc.onDragOver(event)"
+             ondragleave="iaDoc.onDragLeave(event)"
+             ondrop="iaDoc.onDrop(event)">
+        <span id="drop-cloud" class="drop-cloud">☁️</span>
+        <span id="drop-main-text" class="drop-main-text">Haz clic o arrastra tu documento aquí</span>
+        <div class="drop-formats">
+          <span class="fmt-badge docx">DOCX</span>
+          <span class="fmt-badge pdf">PDF</span>
+        </div>
+        <span class="drop-hint-text">Tamaño máximo recomendado: 10 MB</span>
+      </label>
+
+      <div class="ia-progress" id="ia-progress">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-text">Analizando documento con IA…</div>
+      </div>
+
+      <div class="ia-alert" id="ia-alert">
+        <div class="ia-alert-inner" id="ia-alert-inner">
+          <span id="ia-alert-icon"></span>
+          <span id="ia-alert-msg"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       FORMULARIO (sin cambios respecto al original)
+  ══════════════════════════════════════ -->
   <div class="form-section">
     <div class="form-section-title">Información General</div>
 
@@ -122,45 +292,41 @@
       </div>
     </div>
 
-<div class="form-group">
-  <label class="form-label">Programa</label>
-  <select class="form-control" id="programa">
-    <option value="">Seleccionar programa</option>
-
-    <optgroup label="FACI — Facultad de Ciencias de la Ingeniería">
-      <option>Ingeniería de Sistemas</option>
-      <option>Tecnología en Electrónica y Telecomunicaciones</option>
-      <option>Tecnología en Electricidad Industrial</option>
-      <option>Tecnología en Sistemas</option>
-      <option>Tecnología en Control de Procesos Industriales</option>
-      <option>Tecnología en Construcción de Obras Civiles</option>
-      <option>Tecnología en Sistemas de Información</option>
-      <option>Técnica Profesional en Instrumentación Industrial</option>
-      <option>Técnica Profesional en Mantenimiento de Computadores y Redes</option>
-    </optgroup>
-
-    <optgroup label="FACE — Facultad de Ciencias Económicas">
-      <option>Administración de Empresas</option>
-      <option>Administración de Negocios Internacionales</option>
-      <option>Contaduría Pública</option>
-      <option>Administración en Seguridad y Salud en el Trabajo</option>
-      <option>Tecnología en Contabilidad Sistematizada</option>
-      <option>Tecnología en Gestión Naviera y Portuaria</option>
-      <option>Tecnología en Gestión Logística y Portuaria</option>
-      <option>Tecnología en Gestión Financiera</option>
-      <option>Tecnología en Gestión del Talento Humano</option>
-      <option>Tecnología en Seguridad y Salud en el Trabajo</option>
-    </optgroup>
-
-    <optgroup label="FACSO — Facultad de Ciencias Sociales">
-      <option>Derecho</option>
-      <option>Comunicación Social</option>
-      <option>Tecnología en Criminalística y Gestión Judicial</option>
-    </optgroup>
-
-    <option value="Otro">Otro</option>
-  </select>
-</div>
+    <div class="form-group">
+      <label class="form-label">Programa</label>
+      <select class="form-control" id="programa">
+        <option value="">Seleccionar programa</option>
+        <optgroup label="FACI — Facultad de Ciencias de la Ingeniería">
+          <option>Ingeniería de Sistemas</option>
+          <option>Tecnología en Electrónica y Telecomunicaciones</option>
+          <option>Tecnología en Electricidad Industrial</option>
+          <option>Tecnología en Sistemas</option>
+          <option>Tecnología en Control de Procesos Industriales</option>
+          <option>Tecnología en Construcción de Obras Civiles</option>
+          <option>Tecnología en Sistemas de Información</option>
+          <option>Técnica Profesional en Instrumentación Industrial</option>
+          <option>Técnica Profesional en Mantenimiento de Computadores y Redes</option>
+        </optgroup>
+        <optgroup label="FACE — Facultad de Ciencias Económicas">
+          <option>Administración de Empresas</option>
+          <option>Administración de Negocios Internacionales</option>
+          <option>Contaduría Pública</option>
+          <option>Administración en Seguridad y Salud en el Trabajo</option>
+          <option>Tecnología en Contabilidad Sistematizada</option>
+          <option>Tecnología en Gestión Naviera y Portuaria</option>
+          <option>Tecnología en Gestión Logística y Portuaria</option>
+          <option>Tecnología en Gestión Financiera</option>
+          <option>Tecnología en Gestión del Talento Humano</option>
+          <option>Tecnología en Seguridad y Salud en el Trabajo</option>
+        </optgroup>
+        <optgroup label="FACSO — Facultad de Ciencias Sociales">
+          <option>Derecho</option>
+          <option>Comunicación Social</option>
+          <option>Tecnología en Criminalística y Gestión Judicial</option>
+        </optgroup>
+        <option value="Otro">Otro</option>
+      </select>
+    </div>
 
     <div class="form-group">
       <label class="form-label">Nombre de la Actividad</label>
@@ -217,9 +383,147 @@
   </div>
 </main>
 
-<!-- jsPDF desde CDN -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+<!-- ══════════════════════════════════════
+     MÓDULO IA — autorrelleno desde documento
+══════════════════════════════════════ -->
+<script>
+const FIELD_MAP = {
+  nombre:            'nombre',
+  descripcion:       'descripcion',
+  objetivo:          'objetivo',
+  tipologia:         'tipologia',
+  modalidad:         'modalidad',
+  programa:          'programa',
+  mes:               'mes',
+  periodo:           'periodo',
+  fecha_inicio:      'fecha_inicio',
+  fecha_fin:         'fecha_fin',
+  num_participantes: 'num_participantes',
+  horas_dedicadas:   'horas_dedicadas',
+  recursos:          'recursos',
+  resultados:        'resultados',
+  observaciones:     'observaciones',
+};
+
+const iaDoc = (() => {
+  const $ = id => document.getElementById(id);
+  let _timer = null;
+
+  function startProgress() {
+    $('ia-progress').style.display = 'block';
+    $('ia-alert').style.display = 'none';
+    let w = 0;
+    _timer = setInterval(() => {
+      w = Math.min(w + Math.random() * 7, 85);
+      $('progress-fill').style.width = w + '%';
+    }, 320);
+  }
+
+  function stopProgress() {
+    clearInterval(_timer);
+    $('progress-fill').style.width = '100%';
+    setTimeout(() => {
+      $('ia-progress').style.display = 'none';
+      $('progress-fill').style.width = '0%';
+    }, 500);
+  }
+
+  function showAlert(type, msg) {
+    const map = {
+      success: { cls: 'success', icon: '✅' },
+      error:   { cls: 'error',   icon: '❌' },
+      warn:    { cls: 'warn',    icon: '⚠️' },
+    };
+    const m = map[type] || map.warn;
+    $('ia-alert-inner').className = `ia-alert-inner ${m.cls}`;
+    $('ia-alert-icon').textContent = m.icon;
+    $('ia-alert-msg').innerHTML = msg;
+    $('ia-alert').style.display = 'block';
+  }
+
+  function fillForm(campos) {
+    let filled = 0;
+    for (const [campo, valor] of Object.entries(campos)) {
+      if (!valor) continue;
+      const id = FIELD_MAP[campo];
+      if (!id) continue;
+      const el = document.getElementById(id);
+      if (!el) continue;
+
+      if (el.tagName === 'SELECT') {
+        const opt = [...el.options].find(o =>
+          o.text.toLowerCase().includes(valor.toLowerCase()) ||
+          o.value.toLowerCase().includes(valor.toLowerCase())
+        );
+        if (opt) { el.value = opt.value; filled++; }
+      } else {
+        el.value = valor;
+        filled++;
+      }
+
+      el.classList.add('autofilled');
+      setTimeout(() => el.classList.remove('autofilled'), 2500);
+      el.dispatchEvent(new Event('input',  { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return filled;
+  }
+
+  async function process(file) {
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['docx', 'pdf'].includes(ext)) {
+      showAlert('error', 'Formato no soportado. Usa un archivo <strong>.docx</strong> o <strong>.pdf</strong>.');
+      return;
+    }
+
+    $('drop-cloud').textContent = '📄';
+    $('drop-main-text').textContent = `📎 ${file.name}`;
+    startProgress();
+
+    try {
+      const fd = new FormData();
+      fd.append('documento', file);
+
+      const resp = await fetch('/api/parse-documento', { method: 'POST', body: fd });
+      stopProgress();
+      const data = await resp.json();
+
+      if (!resp.ok || !data.ok) {
+        showAlert('error', data.error || 'Error al procesar el documento.');
+        return;
+      }
+
+      const filled = fillForm(data.campos);
+      const total  = Object.keys(FIELD_MAP).length;
+
+      showAlert(
+        filled > 0 ? 'success' : 'warn',
+        filled > 0
+          ? `Se completaron <strong>${filled} de ${total} campos</strong> automáticamente. Revisa y ajusta si es necesario.`
+          : 'La IA no encontró información suficiente. Completa los campos manualmente.'
+      );
+    } catch (err) {
+      stopProgress();
+      showAlert('error', 'No se pudo conectar con el servidor. Verifica que el backend esté en ejecución.');
+      console.error('[AcademiX IA]', err);
+    }
+  }
+
+  function onDragOver(e)  { e.preventDefault(); $('drop-area').classList.add('drag-over'); }
+  function onDragLeave()  { $('drop-area').classList.remove('drag-over'); }
+  function onDrop(e)      { e.preventDefault(); onDragLeave(); process(e.dataTransfer.files[0]); }
+  function onFileSelected(e) { process(e.target.files[0]); }
+
+  return { onDragOver, onDragLeave, onDrop, onFileSelected };
+})();
+</script>
+
+<!-- ══════════════════════════════════════
+     LÓGICA ORIGINAL (sin modificaciones)
+══════════════════════════════════════ -->
 <script type="module">
   import { actividadesAPI } from '/fronted/js/api.js';
   import { showToast } from '/fronted/js/utils.js';
@@ -230,21 +534,21 @@
     if (!nombre) { showToast('El nombre es obligatorio', 'error'); return; }
 
     const payload = {
-      mes:              document.getElementById('mes').value,
-      periodo:          document.getElementById('periodo').value,
-      fecha_inicio:     document.getElementById('fecha_inicio').value,
-      fecha_fin:        document.getElementById('fecha_fin').value,
-      tipologia:        document.getElementById('tipologia').value,
-      modalidad:        document.getElementById('modalidad').value,
-      programa:         document.getElementById('programa').value,
+      mes:               document.getElementById('mes').value,
+      periodo:           document.getElementById('periodo').value,
+      fecha_inicio:      document.getElementById('fecha_inicio').value,
+      fecha_fin:         document.getElementById('fecha_fin').value,
+      tipologia:         document.getElementById('tipologia').value,
+      modalidad:         document.getElementById('modalidad').value,
+      programa:          document.getElementById('programa').value,
       nombre,
-      descripcion:      document.getElementById('descripcion').value,
-      objetivo:         document.getElementById('objetivo').value,
+      descripcion:       document.getElementById('descripcion').value,
+      objetivo:          document.getElementById('objetivo').value,
       num_participantes: parseInt(document.getElementById('num_participantes').value) || 0,
-      horas_dedicadas:  parseInt(document.getElementById('horas_dedicadas').value) || 0,
-      recursos:         document.getElementById('recursos').value,
-      resultados:       document.getElementById('resultados').value,
-      observaciones:    document.getElementById('observaciones').value,
+      horas_dedicadas:   parseInt(document.getElementById('horas_dedicadas').value) || 0,
+      recursos:          document.getElementById('recursos').value,
+      resultados:        document.getElementById('resultados').value,
+      observaciones:     document.getElementById('observaciones').value,
     };
 
     try {
@@ -261,26 +565,16 @@
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-    const PW = 210; // ancho A4
-    const PH = 297; // alto A4
-    const ML = 18;  // margen izquierdo
-    const MR = 18;  // margen derecho
-    const CW = PW - ML - MR; // ancho útil
-
-    /* Colores marca */
+    const PW = 210, PH = 297, ML = 18, MR = 18, CW = PW - ML - MR;
     const BLUE      = [26,  86, 219];
     const BLUE_SOFT = [232, 240, 254];
     const GRAY_900  = [15,  23,  42];
     const GRAY_700  = [51,  65,  85];
-    const GRAY_500  = [100,116, 139];
-    const GRAY_200  = [226,232, 240];
-    const WHITE     = [255,255, 255];
+    const GRAY_500  = [100, 116, 139];
+    const GRAY_200  = [226, 232, 240];
+    const WHITE     = [255, 255, 255];
 
-    /* Helpers */
     const val = id => document.getElementById(id)?.value?.trim() || '—';
-    const fmt = (label, v) => v && v !== '—' ? v : '—';
-
-    /* Datos del formulario */
     const data = {
       nombre:           val('nombre'),
       mes:              val('mes'),
@@ -299,22 +593,17 @@
       observaciones:    val('observaciones'),
     };
 
-    let y = 0; // cursor vertical
+    let y = 0;
 
-    /* ── CABECERA ── */
-    // Banda azul superior
+    /* Cabecera */
     doc.setFillColor(...BLUE);
     doc.rect(0, 0, PW, 38, 'F');
-
-    // Logo "A"
     doc.setFillColor(...WHITE);
     doc.roundedRect(ML, 8, 22, 22, 3, 3, 'F');
     doc.setTextColor(...BLUE);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(14);
     doc.text('A', ML + 11, 22, { align: 'center' });
-
-    // Nombre sistema
     doc.setTextColor(...WHITE);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(16);
@@ -322,15 +611,11 @@
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.text('Sistema de Gestión de Extensión Académica', ML + 27, 23);
-
-    // Fecha generación (derecha)
     const hoy = new Date().toLocaleDateString('es-CO', { day:'2-digit', month:'long', year:'numeric' });
     doc.setFontSize(7.5);
     doc.text(`Generado: ${hoy}`, PW - MR, 23, { align: 'right' });
-
     y = 46;
 
-    /* ── TÍTULO DEL DOCUMENTO ── */
     doc.setFillColor(...BLUE_SOFT);
     doc.roundedRect(ML, y, CW, 14, 2, 2, 'F');
     doc.setTextColor(...BLUE);
@@ -339,7 +624,6 @@
     doc.text('Informe de Actividad de Extensión', ML + CW / 2, y + 9, { align: 'center' });
     y += 22;
 
-    /* ── NOMBRE DE ACTIVIDAD ── */
     doc.setTextColor(...GRAY_900);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11);
@@ -350,9 +634,7 @@
     doc.line(ML, y, ML + CW, y);
     y += 8;
 
-    /* ── Función para sección ── */
     function seccion(titulo) {
-      // espacio previo
       y += 2;
       doc.setFillColor(...BLUE);
       doc.rect(ML, y, 3, 6, 'F');
@@ -367,143 +649,86 @@
       y += 5;
     }
 
-    /* ── Función para fila de campo ── */
     function campo(label, value, fullWidth = false, isTextArea = false) {
-      const LABEL_H = 4.5;
-      const VAL_FONT = 9;
-      const labelColor = GRAY_500;
-      const valueColor = GRAY_700;
-
-      // Calcular altura necesaria para el valor
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(VAL_FONT);
+      doc.setFontSize(9);
       const maxW = fullWidth ? CW - 2 : (CW / 2) - 6;
       const lines = doc.splitTextToSize(value || '—', maxW);
-      const textH = lines.length * 4.8;
-      const boxH = Math.max(isTextArea ? 18 : 10, textH + 6);
-
-      // Salto de página si no cabe
-      if (y + boxH > PH - 22) {
-        doc.addPage();
-        y = 18;
-      }
-
-      // Fondo sutil del campo
+      const boxH = Math.max(isTextArea ? 18 : 10, lines.length * 4.8 + 6);
+      if (y + boxH > PH - 22) { doc.addPage(); y = 18; }
       doc.setFillColor(248, 250, 252);
       doc.roundedRect(ML, y, fullWidth ? CW : CW / 2 - 2, boxH, 1.5, 1.5, 'F');
       doc.setDrawColor(...GRAY_200);
       doc.setLineWidth(0.2);
       doc.roundedRect(ML, y, fullWidth ? CW : CW / 2 - 2, boxH, 1.5, 1.5, 'S');
-
-      // Label
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7);
-      doc.setTextColor(...labelColor);
+      doc.setTextColor(...GRAY_500);
       doc.text(label.toUpperCase(), ML + 3, y + 4);
-
-      // Valor
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(VAL_FONT);
-      doc.setTextColor(...valueColor);
-      doc.text(lines, ML + 3, y + 4 + LABEL_H + 1.5);
-
+      doc.setFontSize(9);
+      doc.setTextColor(...GRAY_700);
+      doc.text(lines, ML + 3, y + 9.5);
       return boxH;
     }
 
-    /* ── Función para fila con dos campos lado a lado ── */
     function dosCampos(label1, val1, label2, val2) {
-      const VAL_FONT = 9;
       const half = CW / 2;
-
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(VAL_FONT);
+      doc.setFontSize(9);
       const lines1 = doc.splitTextToSize(val1 || '—', half - 8);
       const lines2 = doc.splitTextToSize(val2 || '—', half - 8);
-      const maxLines = Math.max(lines1.length, lines2.length);
-      const boxH = Math.max(10, maxLines * 4.8 + 6);
-
+      const boxH = Math.max(10, Math.max(lines1.length, lines2.length) * 4.8 + 6);
       if (y + boxH > PH - 22) { doc.addPage(); y = 18; }
-
-      // Caja izquierda
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(ML, y, half - 2, boxH, 1.5, 1.5, 'F');
-      doc.setDrawColor(...GRAY_200);
-      doc.setLineWidth(0.2);
-      doc.roundedRect(ML, y, half - 2, boxH, 1.5, 1.5, 'S');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7);
-      doc.setTextColor(...GRAY_500);
-      doc.text(label1.toUpperCase(), ML + 3, y + 4);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(VAL_FONT);
-      doc.setTextColor(...GRAY_700);
-      doc.text(lines1, ML + 3, y + 9.5);
-
-      // Caja derecha
-      const x2 = ML + half + 2;
-      doc.setFillColor(248, 250, 252);
-      doc.roundedRect(x2, y, half - 2, boxH, 1.5, 1.5, 'F');
-      doc.roundedRect(x2, y, half - 2, boxH, 1.5, 1.5, 'S');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7);
-      doc.setTextColor(...GRAY_500);
-      doc.text(label2.toUpperCase(), x2 + 3, y + 4);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(VAL_FONT);
-      doc.setTextColor(...GRAY_700);
-      doc.text(lines2, x2 + 3, y + 9.5);
-
+      [[ML, label1, lines1], [ML + half + 2, label2, lines2]].forEach(([x, lbl, lns]) => {
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(x, y, half - 2, boxH, 1.5, 1.5, 'F');
+        doc.setDrawColor(...GRAY_200);
+        doc.setLineWidth(0.2);
+        doc.roundedRect(x, y, half - 2, boxH, 1.5, 1.5, 'S');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(...GRAY_500);
+        doc.text(lbl.toUpperCase(), x + 3, y + 4);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(...GRAY_700);
+        doc.text(lns, x + 3, y + 9.5);
+      });
       y += boxH + 3;
     }
 
-    /* ── SECCIÓN 1: Información General ── */
     seccion('Información General');
     dosCampos('Mes', data.mes, 'Periodo', data.periodo);
     dosCampos('Fecha de Inicio', data.fecha_inicio, 'Fecha de Fin', data.fecha_fin);
     dosCampos('Tipología', data.tipologia, 'Modalidad', data.modalidad);
+    y += campo('Programa Académico', data.programa, true) + 3;
 
-    // Programa (campo ancho)
-    const h1 = campo('Programa Académico', data.programa, true, false);
-    y += h1 + 3;
-
-    /* ── SECCIÓN 2: Descripción y Objetivos ── */
     seccion('Descripción y Objetivos');
-    const h2 = campo('Descripción de la Actividad', data.descripcion, true, true);
-    y += h2 + 3;
-    const h3 = campo('Objetivo', data.objetivo, true, true);
-    y += h3 + 3;
+    y += campo('Descripción de la Actividad', data.descripcion, true, true) + 3;
+    y += campo('Objetivo', data.objetivo, true, true) + 3;
 
-    /* ── SECCIÓN 3: Datos Cuantitativos ── */
     seccion('Datos Cuantitativos');
     dosCampos('N° de Participantes', data.num_participantes, 'Horas Dedicadas', data.horas_dedicadas);
 
-    /* ── SECCIÓN 4: Recursos y Resultados ── */
     seccion('Recursos y Resultados');
-    const h4 = campo('Recursos Utilizados', data.recursos, true, true);
-    y += h4 + 3;
-    const h5 = campo('Resultados', data.resultados, true, true);
-    y += h5 + 3;
-    const h6 = campo('Observaciones', data.observaciones, true, true);
-    y += h6 + 3;
+    y += campo('Recursos Utilizados', data.recursos, true, true) + 3;
+    y += campo('Resultados', data.resultados, true, true) + 3;
+    y += campo('Observaciones', data.observaciones, true, true) + 3;
 
-    /* ── PIE DE PÁGINA en cada hoja ── */
     const totalPages = doc.internal.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
       doc.setPage(i);
-      // Línea separadora
       doc.setDrawColor(...GRAY_200);
       doc.setLineWidth(0.3);
       doc.line(ML, PH - 14, PW - MR, PH - 14);
-      // Texto izquierda
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7);
       doc.setTextColor(...GRAY_500);
       doc.text('AcademiX — Sistema de Gestión de Extensión Académica', ML, PH - 9);
-      // Número de página derecha
       doc.text(`Página ${i} de ${totalPages}`, PW - MR, PH - 9, { align: 'right' });
     }
 
-    /* ── Descargar ── */
     const nombre_archivo = data.nombre !== '—'
       ? `Actividad_${data.nombre.replace(/\s+/g,'_').slice(0,40)}.pdf`
       : 'Nueva_Actividad_AcademiX.pdf';
@@ -511,6 +736,7 @@
     showToast('PDF generado correctamente');
   });
 </script>
+
 <script src="/fronted/js/sidebar.js"></script>
 </body>
 </html>

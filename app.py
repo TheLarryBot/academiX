@@ -19,6 +19,9 @@ from flask import request, send_file
 from docx import Document
 import io
 
+from backend.routes.parse_documento import parse_doc_bp
+
+
 # =========================
 # CONFIGURACIÓN BASE
 # =========================
@@ -50,6 +53,7 @@ def create_app():
     app.register_blueprint(historial_bp,   url_prefix='/api')
     app.register_blueprint(reportes_bp,    url_prefix='/api')
     app.register_blueprint(ia_bp,          url_prefix='/api')
+    app.register_blueprint(parse_doc_bp, url_prefix='/api')
 
     # =========================
     # ENDPOINT DE ESTADO
