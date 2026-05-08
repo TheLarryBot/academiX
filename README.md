@@ -260,8 +260,8 @@ GET    /api/status           # Estado de DB y Ollama
 | Historial | ✅ Funcionando |
 | Reportes | ✅ Funcionando |
 | Exportación Word | ✅ Funcionando |
-| Nueva Actividad | ⚠️ En desarrollo |
-| Conexión Base de Datos | ⚠️ Por configurar |
+| Nueva Actividad | ✅ Funcionando |
+| Conexión Base de Datos | ✅ Funcionando |
 
 ---
 
