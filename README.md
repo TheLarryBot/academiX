@@ -7,7 +7,7 @@
 ![HTML](https://img.shields.io/badge/HTML-64.6%25-E34F26?style=for-the-badge&logo=html5&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
-Sistema web para la **gestión de actividades de extensión académica** con IA integrada (Ollama / Anthropic), Dashboard interactivo y exportación de informes en Word.
+Sistema web para la **gestión de actividades de extensión académica** con IA integrada (Ollama / OpenAI), Dashboard interactivo y exportación de informes en PDF.
 
 </div>
 
