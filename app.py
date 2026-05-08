@@ -21,6 +21,9 @@ import io
 
 from backend.routes.parse_documento import parse_doc_bp
 
+from dotenv import load_dotenv
+load_dotenv()
+
 
 # =========================
 # CONFIGURACIÓN BASE

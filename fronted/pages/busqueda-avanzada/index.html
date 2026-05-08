@@ -82,8 +82,8 @@
   </div>
 </main>
 <script type="module">
-  import { actividadesAPI } from '../../js/api.js';
-  import { formatDate } from '../../js/utils.js';
+  import { actividadesAPI } from '/fronted/js/api.js';
+  import { formatDate } from '/fronted/js/utils.js';
 
   async function buscar() {
     const filters = {
@@ -103,13 +103,14 @@
       }
       el.innerHTML = `<div class="table-wrap"><table>
         <thead><tr><th>Nombre</th><th>Tipología</th><th>Modalidad</th><th>Programa</th><th>Fecha</th></tr></thead>
-        <tbody>${list.map(a=>`<tr>
+        <tbody>${list.map(a => `<tr>
           <td><strong>${a.nombre}</strong></td>
-          <td><span class="badge badge-blue">${a.tipologia||'—'}</span></td>
-          <td>${a.modalidad||'—'}</td><td>${a.programa||'—'}</td>
+          <td><span class="badge badge-blue">${a.tipologia || '—'}</span></td>
+          <td>${a.modalidad || '—'}</td><td>${a.programa || '—'}</td>
           <td>${formatDate(a.fecha_inicio)}</td>
         </tr>`).join('')}</tbody></table></div>`;
-    } catch {
+    } catch (err) {
+      console.error('Error en búsqueda:', err);
       document.getElementById('resultados').innerHTML = '<div class="empty-state"><p>Error al conectar con el backend</p></div>';
     }
   }
@@ -122,5 +123,6 @@
     });
   });
 </script>
+<script src="/fronted/js/sidebar.js"></script>
 <script src="../../js/sidebar.js"></script>
 </body></html>

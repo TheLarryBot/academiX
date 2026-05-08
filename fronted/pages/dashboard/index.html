@@ -198,6 +198,52 @@
 <script type="module">
   import { actividadesAPI } from '/fronted/js/api.js';
   import { formatDate }     from '/fronted/js/utils.js';
+
+  async function loadDashboard() {
+    try {
+      const data = await actividadesAPI.getAll();
+      const actividades = data.actividades || [];
+      const now = new Date();
+      const mesActual = now.getMonth();
+
+      const total        = actividades.length;
+      const estesMes     = actividades.filter(a => new Date(a.fecha_inicio).getMonth() === mesActual).length;
+      const participantes = actividades.reduce((s, a) => s + (a.num_participantes || 0), 0);
+      const horas        = actividades.reduce((s, a) => s + (a.horas_dedicadas || 0), 0);
+
+      document.getElementById('m-total').textContent        = total;
+      document.getElementById('m-mes').textContent          = estesMes;
+      document.getElementById('m-participantes').textContent = participantes;
+      document.getElementById('m-horas').textContent        = horas;
+
+      if (actividades.length > 0) {
+        const recientes = actividades.slice(0, 5);
+        document.getElementById('recientes-container').innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Nombre</th><th>Tipología</th><th>Programa</th>
+                <th>Fecha inicio</th><th>Participantes</th>
+              </tr></thead>
+              <tbody>
+                ${recientes.map(a => `
+                  <tr>
+                    <td><strong>${a.nombre}</strong></td>
+                    <td><span class="badge badge-blue">${a.tipologia || '—'}</span></td>
+                    <td>${a.programa || '—'}</td>
+                    <td>${formatDate(a.fecha_inicio)}</td>
+                    <td>${a.num_participantes || 0}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+    } catch (err) {
+      console.error('Error cargando dashboard:', err);
+    }
+  }
+
+  loadDashboard();
 </script>
 <script src="/fronted/js/sidebar.js"></script>
 

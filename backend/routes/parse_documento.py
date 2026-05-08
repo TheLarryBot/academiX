@@ -2,7 +2,7 @@
 parse_documento.py
 ==================
 Endpoint Flask para AcademiX — Nueva Actividad
-Recibe un archivo Word (.docx) o PDF y usa Claude API para extraer
+Recibe un archivo Word (.docx) o PDF y usa DeepSeek API para extraer
 automáticamente los campos del formulario de nueva actividad.
 
 INTEGRACIÓN EN app.py:
@@ -12,7 +12,7 @@ INTEGRACIÓN EN app.py:
        from backend.routes.parse_documento import parse_doc_bp
        app.register_blueprint(parse_doc_bp, url_prefix='/api')
 3. Instala dependencias:
-       pip install pypdf python-docx anthropic
+       pip install pypdf python-docx openai
 
 ENDPOINT:
 ---------
@@ -26,13 +26,23 @@ Respuesta JSON con los campos del formulario prellenados.
 from flask import Blueprint, request, jsonify
 import io
 import os
-import base64
 import json
 import re
+from openai import OpenAI
 
 parse_doc_bp = Blueprint('parse_documento', __name__)
 
-# ─── Helpers de extracción de texto ────────────────────────────────────────────
+# ─── Cliente DeepSeek ─────────────────────────────────────────────────────────
+
+client = OpenAI(
+    api_key="api",
+    base_url="https://api.deepseek.com"
+)
+
+MODELO = "deepseek-chat"
+
+
+# ─── Helpers de extracción de texto ───────────────────────────────────────────
 
 def extraer_texto_docx(file_bytes: bytes) -> str:
     """Extrae texto plano de un archivo .docx"""
@@ -50,30 +60,20 @@ def extraer_texto_docx(file_bytes: bytes) -> str:
     return "\n".join(partes)
 
 
-def extraer_texto_pdf(file_bytes: bytes) -> tuple[str, bytes | None]:
-    """
-    Extrae texto de un PDF.
-    Retorna (texto, primera_pagina_como_imagen_base64_o_None).
-    Si el PDF es escaneado (sin texto), retorna texto vacío e imagen para OCR visual.
-    """
+def extraer_texto_pdf(file_bytes: bytes) -> str:
+    """Extrae texto de un PDF con texto seleccionable."""
     from pypdf import PdfReader
     reader = PdfReader(io.BytesIO(file_bytes))
     texto = ""
     for page in reader.pages:
         texto += (page.extract_text() or "") + "\n"
-    texto = texto.strip()
-
-    # Si hay poco texto, el PDF es probablemente escaneado — enviar como imagen a Claude
-    if len(texto) < 100:
-        return "", file_bytes  # Devolvemos bytes para envío como documento a Claude
-
-    return texto, None
+    return texto.strip()
 
 
-# ─── Prompt para Claude ────────────────────────────────────────────────────────
+# ─── Prompt del sistema ───────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """Eres un asistente especializado en extraer información de documentos académicos o de extensión universitaria.
-Tu tarea es analizar el texto o imagen de un documento y extraer los campos para un formulario de registro de actividad académica.
+Tu tarea es analizar el texto de un documento y extraer los campos para un formulario de registro de actividad académica.
 
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto adicional, sin backticks, sin comentarios) con exactamente estas claves:
 {
@@ -98,63 +98,34 @@ Si un campo no se puede inferir del documento, usa cadena vacía "".
 No inventes información que no esté en el documento."""
 
 
-def llamar_claude_api(contenido_texto: str = "", pdf_bytes: bytes = None) -> dict:
-    """
-    Llama a la API de Claude para extraer campos del formulario.
-    Soporta texto plano (docx / pdf con texto) o PDF como documento binario.
-    """
-    import anthropic
+# ─── Llamada a DeepSeek ───────────────────────────────────────────────────────
 
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
-
-    if pdf_bytes:
-        # PDF escaneado: enviar como documento base64
-        pdf_b64 = base64.standard_b64encode(pdf_bytes).decode("utf-8")
-        mensaje_usuario = {
-            "role": "user",
-            "content": [
-                {
-                    "type": "document",
-                    "source": {
-                        "type": "base64",
-                        "media_type": "application/pdf",
-                        "data": pdf_b64,
-                    },
-                },
-                {
-                    "type": "text",
-                    "text": "Extrae los campos del formulario de actividad académica de este documento PDF.",
-                },
-            ],
-        }
-    else:
-        mensaje_usuario = {
-            "role": "user",
-            "content": f"Extrae los campos del formulario de actividad académica del siguiente documento:\n\n{contenido_texto[:8000]}",
-        }
-
-    response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+def llamar_deepseek(texto: str) -> dict:
+    response = client.chat.completions.create(
+        model=MODELO,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": (
+                    "Extrae los campos del formulario de actividad académica "
+                    f"del siguiente documento:\n\n{texto[:8000]}"
+                ),
+            },
+        ],
         max_tokens=1000,
-        system=SYSTEM_PROMPT,
-        messages=[mensaje_usuario],
+        temperature=0,
     )
 
-    texto_respuesta = response.content[0].text.strip()
-
-    # Limpiar posibles bloques de código markdown
+    texto_respuesta = response.choices[0].message.content.strip()
     texto_respuesta = re.sub(r"```json\s*|\s*```", "", texto_respuesta).strip()
-
     return json.loads(texto_respuesta)
 
 
-# ─── Endpoint ──────────────────────────────────────────────────────────────────
+# ─── Endpoint ─────────────────────────────────────────────────────────────────
 
 @parse_doc_bp.route('/parse-documento', methods=['POST'])
 def parse_documento():
-    """
-    Recibe un archivo Word o PDF y retorna los campos del formulario prellenados.
-    """
     if 'documento' not in request.files:
         return jsonify({"error": "No se recibió ningún archivo. Usa el campo 'documento'."}), 400
 
@@ -170,24 +141,19 @@ def parse_documento():
             texto = extraer_texto_docx(file_bytes)
             if not texto.strip():
                 return jsonify({"error": "No se pudo extraer texto del documento Word."}), 422
-            campos = llamar_claude_api(contenido_texto=texto)
 
         elif nombre_archivo.endswith('.pdf'):
-            texto, pdf_para_ocr = extraer_texto_pdf(file_bytes)
-            if pdf_para_ocr:
-                # PDF escaneado: enviamos directo a Claude como documento
-                campos = llamar_claude_api(pdf_bytes=pdf_para_ocr)
-            else:
-                campos = llamar_claude_api(contenido_texto=texto)
+            texto = extraer_texto_pdf(file_bytes)
+            if not texto.strip():
+                return jsonify({"error": "El PDF no tiene texto seleccionable. Sube un PDF con texto o un .docx"}), 422
 
         else:
-            return jsonify({
-                "error": "Formato no soportado. Sube un archivo .docx o .pdf"
-            }), 415
+            return jsonify({"error": "Formato no soportado. Sube un archivo .docx o .pdf"}), 415
 
+        campos = llamar_deepseek(texto)
         return jsonify({"ok": True, "campos": campos})
 
     except json.JSONDecodeError:
-        return jsonify({"error": "Claude no pudo estructurar la respuesta. Intenta con otro documento."}), 500
+        return jsonify({"error": "DeepSeek no pudo estructurar la respuesta. Intenta con otro documento."}), 500
     except Exception as e:
         return jsonify({"error": f"Error al procesar el documento: {str(e)}"}), 500
