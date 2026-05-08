@@ -31,7 +31,8 @@
 </nav>
 <main class="main">
   <div class="page-header"><h1>Historial de Cambios</h1><p>Registro de todas las modificaciones realizadas</p></div>
-  <div class="card" style="max-width:740px">
+  <div class="card">
+    <!-- QUITADO: style="max-width:740px" -->
     <div class="card-title"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Actividad Reciente</div>
     <div id="historial-lista">
       <div class="empty-state">
@@ -46,9 +47,9 @@
   import { timeAgo } from '/fronted/js/utils.js';
 
   const TIPO_CONFIG = {
-    creacion: { color:'#d1fae5', icon_color:'#10b981', label:'Creación', badge_bg:'#d1fae5', badge_color:'#065f46' },
-    edicion:  { color:'#e0f2fe', icon_color:'#0ea5e9', label:'Edición',  badge_bg:'#e0f2fe', badge_color:'#0369a1' },
-    eliminacion:{ color:'#fee2e2',icon_color:'#ef4444',label:'Eliminación',badge_bg:'#fee2e2',badge_color:'#991b1b' },
+    creacion:    { color:'#d1fae5', icon_color:'#10b981', label:'Creación',    badge_bg:'#d1fae5', badge_color:'#065f46' },
+    edicion:     { color:'#e0f2fe', icon_color:'#0ea5e9', label:'Edición',     badge_bg:'#e0f2fe', badge_color:'#0369a1' },
+    eliminacion: { color:'#fee2e2', icon_color:'#ef4444', label:'Eliminación', badge_bg:'#fee2e2', badge_color:'#991b1b' },
   };
 
   async function load() {
@@ -78,4 +79,5 @@
   load();
 </script>
 <script src="/fronted/js/sidebar.js"></script>
-</body></html>
+</body>
+</html>

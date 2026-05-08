@@ -45,12 +45,16 @@
       Nuevo Usuario
     </button>
   </div>
-  <div class="metric-grid" style="max-width:600px;margin-bottom:20px">
+
+  <!-- QUITADO: max-width:600px -->
+  <div class="metric-grid" style="margin-bottom:20px">
     <div class="metric-card"><div class="metric-card-header"><span class="metric-card-label">Total Usuarios</span></div><div class="metric-card-value" id="m-total" style="color:var(--brand-primary)">0</div></div>
     <div class="metric-card"><div class="metric-card-header"><span class="metric-card-label">Administradores</span></div><div class="metric-card-value" id="m-admins" style="color:var(--brand-primary)">0</div></div>
     <div class="metric-card"><div class="metric-card-header"><span class="metric-card-label">Docentes</span></div><div class="metric-card-value" id="m-docentes" style="color:var(--color-success)">0</div></div>
   </div>
-  <div class="card" style="max-width:740px">
+
+  <!-- QUITADO: max-width:740px -->
+  <div class="card">
     <div class="card-title"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Lista de Usuarios</div>
     <div id="usuarios-lista">
       <div class="empty-state"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg><p>No hay más usuarios registrados</p></div>
@@ -66,7 +70,6 @@
     docente: { bg:'var(--color-success-soft)',  color:'var(--color-success)',  label:'Docente' },
   };
 
-  /* ── Cargar y renderizar ── */
   async function load() {
     try {
       const d  = await usuariosAPI.getAll();
@@ -103,7 +106,6 @@
         </div>`;
       }).join('');
 
-      /* Listeners eliminar */
       lista.querySelectorAll('[data-id]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id     = btn.dataset.id;
@@ -124,7 +126,6 @@
     }
   }
 
-  /* ── Modal crear usuario ── */
   const modal     = document.getElementById('modal-usuario');
   const modalForm = document.getElementById('modal-form');
 
@@ -164,6 +165,7 @@
   load();
 </script>
 <script src="/fronted/js/sidebar.js"></script>
+
 <!-- Modal Nuevo Usuario -->
 <div id="modal-usuario" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(2px)">
   <div style="background:#fff;border-radius:var(--radius-lg);padding:32px;width:100%;max-width:460px;box-shadow:var(--shadow-lg);margin:16px">
@@ -171,7 +173,6 @@
       <h2 style="font-size:17px;font-weight:700;color:var(--gray-900)">Nuevo Usuario</h2>
       <button id="modal-cerrar" style="border:none;background:transparent;cursor:pointer;color:var(--gray-400);font-size:22px;line-height:1;padding:4px">×</button>
     </div>
-
     <div id="modal-form">
       <div class="form-group">
         <label class="form-label">Nombre Completo</label>
@@ -199,7 +200,6 @@
         </div>
       </div>
     </div>
-
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
       <button id="modal-cerrar-2" class="btn btn-secondary" onclick="document.getElementById('modal-usuario').style.display='none'">Cancelar</button>
       <button id="btn-guardar-usuario" class="btn btn-primary">
